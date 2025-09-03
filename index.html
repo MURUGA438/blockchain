@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blockchain Text Storage</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.8.0/web3.min.js"></script>
+</head>
+<body>
+  <h2>Store Text on Blockchain</h2>
+
+  <!-- Connect Button -->
+  <button onclick="connectToBlockchain()">Connect to MetaMask</button>
+  <p><strong>Wallet Address:</strong> <span id="walletAddress">Not connected</span></p>
+
+  <!-- Input and Action Buttons -->
+  <input type="text" id="textInput" placeholder="Enter text here" />
+  <button onclick="storeText()">Store on Blockchain</button>
+  <button onclick="getText()">Retrieve Text</button>
+  
+  <p><strong>Stored Text:</strong> <span id="storedText">None</span></p>
+
+  <script>
+    let web3;
+    let contract;
+    let account;
+
+    // Replace with your deployed contract details
+    let contractAddress = "0x47ae787c657e240a0eff7b22f0446ac9930963c2"; 
+    let contractABI = [
+      {
+        "constant": false,
+        "inputs": [{"name": "_text", "type": "string"}],
+        "name": "storeText",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "constant": true,
+        "inputs": [],
+        "name": "getText",
+        "outputs": [{"name": "", "type": "string"}],
+        "stateMutability": "view",
+        "type": "function"
+      }
+    ];
+
+    async function connectToBlockchain() {
+      if (window.ethereum) {
+        web3 = new Web3(window.ethereum);
+        try {
+          const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+          account = accounts[0];
+          document.getElementById("walletAddress").innerText = account;
+          contract = new web3.eth.Contract(contractABI, contractAddress);
+          alert("Connected to MetaMask!");
+        } catch (error) {
+          console.error("User denied account access", error);
+        }
+      } else {
+        alert("Please install MetaMask!");
+      }
+    }
+
+    async function storeText() {
+      if (!account) {
+        alert("Please connect to MetaMask first!");
+        return;
+      }
+
+      let text = document.getElementById("textInput").value;
+      if (!text) {
+        alert("Enter some text!");
+        return;
+      }
+
+      contract.methods.storeText(text).send({ from: account })
+        .on("transactionHash", function (hash) {
+          alert("Transaction sent! Hash: " + hash);
+        })
+        .on("receipt", function (receipt) {
+          alert("Text stored successfully!");
+          // Clear the input field after successful transaction
+          document.getElementById("textInput").value = "";
+        })
+        .on("error", function (error) {
+          console.error("Error:", error);
+          alert("Transaction failed.");
+        });
+    }
+
+    async function getText() {
+      if (!account) {
+        alert("Please connect to MetaMask first!");
+        return;
+      }
+
+      try {
+        let storedText = await contract.methods.getText().call();
+        document.getElementById("storedText").innerText = storedText;
+      } catch (error) {
+        console.error("Error retrieving text:", error);
+        alert("Failed to retrieve text.");
+      }
+    }
+  </script>
+</body>
+</html>
